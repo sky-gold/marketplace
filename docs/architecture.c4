@@ -99,13 +99,11 @@ model {
     marketplace.orderService -> marketplace.orderDb "Читает/Пишет" "SQL"
     marketplace.paymentService -> marketplace.paymentDb "Читает/Пишет" "SQL"
 
-    // Синхронные вызовы между сервисами
     marketplace.orderService -> marketplace.productService "Проверяет остатки и резервирует" "HTTP"
     marketplace.orderService -> marketplace.paymentService "Создаёт платёж" "HTTP"
     marketplace.recommendationService -> marketplace.productService "Получает детали товаров для ленты" "HTTP"
     marketplace.notificationService -> marketplace.userService "Запрашивает контакты пользователя" "HTTP"
 
-    // Асинхронные события через брокер
     marketplace.orderService -> marketplace.messageBroker "Публикует события заказа" "AMQP"
     marketplace.productService -> marketplace.messageBroker "Публикует события изменения товаров" "AMQP"
     marketplace.userService -> marketplace.messageBroker "Публикует события пользователей" "AMQP"
