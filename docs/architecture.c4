@@ -1,0 +1,142 @@
+specification {
+    element person {
+        style {
+            shape person
+            color green
+        }
+    }
+    element softwareSystem
+    element container
+    element containerDb {
+        style {
+            shape cylinder
+        }
+    }
+    element queue {
+        style {
+            shape queue
+        }
+    }
+}
+
+model {
+    buyer = person "Покупатель" "Пользователь, покупающий товары"
+    seller = person "Продавец" "Пользователь, размещающий товары"
+
+    marketplace = softwareSystem "Маркетплейс" {
+        apiGateway = container "API Gateway" {
+            description "Единая точка входа для всех запросов"
+            technology "Python/Flask"
+        }
+
+        userService = container "User Service" {
+            description "Управление пользователями (регистрация, аутентификация, профили)"
+            technology "Python/Flask"
+        }
+
+        productService = container "Product Catalog Service" {
+            description "Управление товарами, категориями, ценами"
+            technology "Python/Flask"
+        }
+
+        orderService = container "Order Service" {
+            description "Обработка заказов, резервирование товаров"
+            technology "Python/Flask"
+        }
+
+        paymentService = container "Payment Service" {
+            description "Расчёт и учёт платежей"
+            technology "Python/Flask"
+        }
+
+        notificationService = container "Notification Service" {
+            description "Отправка уведомлений о статусах заказов"
+            technology "Python/Flask"
+        }
+
+        recommendationService = container "Recommendation Service" {
+            description "Персонализированная выдача ленты товаров"
+            technology "Python/Flask"
+        }
+
+        userDb = containerDb "User DB" {
+            description "Данные пользователей"
+            technology "PostgreSQL"
+        }
+
+        productDb = containerDb "Product DB" {
+            description "Данные товаров"
+            technology "PostgreSQL"
+        }
+
+        orderDb = containerDb "Order DB" {
+            description "Данные заказов"
+            technology "PostgreSQL"
+        }
+
+        paymentDb = containerDb "Payment DB" {
+            description "Данные платежей"
+            technology "PostgreSQL"
+        }
+
+        messageBroker = queue "Message Broker" {
+            description "Брокер сообщений для асинхронных событий"
+            technology "RabbitMQ"
+        }
+    }
+
+    buyer -> marketplace.apiGateway "Использует" "HTTPS"
+    seller -> marketplace.apiGateway "Использует" "HTTPS"
+
+    marketplace.apiGateway -> marketplace.userService "Маршрутизирует" "JSON/HTTPS"
+    marketplace.apiGateway -> marketplace.productService "Маршрутизирует" "JSON/HTTPS"
+    marketplace.apiGateway -> marketplace.orderService "Маршрутизирует" "JSON/HTTPS"
+    marketplace.apiGateway -> marketplace.paymentService "Маршрутизирует" "JSON/HTTPS"
+    marketplace.apiGateway -> marketplace.recommendationService "Маршрутизирует" "JSON/HTTPS"
+
+    marketplace.userService -> marketplace.userDb "Читает/Пишет" "SQL"
+    marketplace.productService -> marketplace.productDb "Читает/Пишет" "SQL"
+    marketplace.orderService -> marketplace.orderDb "Читает/Пишет" "SQL"
+    marketplace.paymentService -> marketplace.paymentDb "Читает/Пишет" "SQL"
+
+    marketplace.orderService -> marketplace.productService "Проверяет остатки и резервирует" "HTTP"
+    marketplace.orderService -> marketplace.paymentService "Создаёт платёж" "HTTP"
+    marketplace.recommendationService -> marketplace.productService "Получает детали товаров для ленты" "HTTP"
+    marketplace.notificationService -> marketplace.userService "Запрашивает контакты пользователя" "HTTP"
+
+    marketplace.orderService -> marketplace.messageBroker "Публикует события заказа" "AMQP"
+    marketplace.productService -> marketplace.messageBroker "Публикует события изменения товаров" "AMQP"
+    marketplace.userService -> marketplace.messageBroker "Публикует события пользователей" "AMQP"
+
+    marketplace.notificationService -> marketplace.messageBroker "Подписывается на события" "AMQP"
+    marketplace.recommendationService -> marketplace.messageBroker "Подписывается на события" "AMQP"
+}
+
+views {
+    view main {
+        include *
+    }
+
+    view containers {
+        include marketplace.*
+        rank same {
+            marketplace.userService,
+            marketplace.orderService,
+            marketplace.recommendationService
+        }
+        rank same {
+            marketplace.productService,
+            marketplace.paymentService,
+            marketplace.notificationService
+        }
+        rank same {
+            marketplace.userDb,
+            marketplace.productDb,
+            marketplace.orderDb,
+            marketplace.paymentDb
+        }
+        rank max {
+            marketplace.messageBroker
+        }
+    }
+}
