@@ -1,0 +1,2 @@
+packageName: openapi_server
+controllerPackage: openapi_server.controllers
